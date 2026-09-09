@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AegisBorder | AI Border Document Screening & Fraud Interception Platform</title>
+    <meta name="description"
+        content="Defense-grade border checkpoint document screening system automating OCR extraction across 5 document types (Passports, Visas, National IDs, Driving Licenses, Permits), ICAO 9303 checksum validation, AI tampering detection (photo replacement, text forgery, stamp analysis, EXIF metadata), and biometric face verification." />
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
+</head>
+
+<body>
+    <div class="scanline-overlay"></div>
+
+    <div class="terminal-layout">
+
+        <!-- Top Defense Terminal Header -->
+        <header class="terminal-header">
+            <div class="brand-wrapper">
+                <div class="brand-shield">
+                    <span>🛡️</span>
+                </div>
+                <div class="brand-title">
+                    <h1>AegisBorder <span>AI Document Screening</span></h1>
+                    <div class="brand-subtitle">
+                        <span class="live-radar-dot"></span>
+                        <span>BORDER CHECKPOINT TERMINAL • TERMINAL 3 - E-GATE 04</span>
+                        <span style="color: var(--text-muted);">|</span>
+                        <span style="color: var(--accent-radar);">AI CORE: ONLINE (v3.5-SEC)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Telemetry Counters & Quick Actions -->
+            <div class="header-telemetry">
+                <div class="telemetry-item">
+                    <span class="telemetry-label">Passengers Screened</span>
+                    <span id="telemetry-screened" class="telemetry-value">1,420</span>
+                </div>
+                <div class="telemetry-item">
+                    <span class="telemetry-label">Threats Intercepted</span>
+                    <span id="telemetry-threats" class="telemetry-value" style="color: var(--accent-crimson);">43</span>
+                </div>
+                <div class="telemetry-item">
+                    <span class="telemetry-label">Avg Verification Time</span>
+                    <span class="telemetry-value" style="color: var(--accent-radar);">1.2s <small
+                            style="font-size: 0.65rem; color: var(--text-muted);">(vs 5m manual)</small></span>
+                </div>
+                <button id="queue-simulation-btn" class="btn-tactical"
+                    style="border-color: var(--accent-amber); color: var(--accent-amber);"
+                    title="Run automated high-throughput queue screening simulation">
+                    ⚡ Run Queue Rush
+                </button>
+                <button id="sound-toggle-btn" class="btn-tactical" title="Toggle Terminal Audio Feedback">
+                    🔊 Audio ON
+                </button>
+                <button id="view-audit-report-btn" class="btn-tactical" style="border-color: var(--accent-cyan);">
+                    📑 Audit Docket
+                </button>
+            </div>
+        </header>
+
+        <!-- Document Category Filter Tabs -->
+        <div class="category-tabs-row">
+            <span class="category-filter-label">Filter Document Type:</span>
+            <div class="category-filter-buttons">
+                <button type="button" class="cat-filter-btn active" data-category="ALL">All Documents (7)</button>
+                <button type="button" class="cat-filter-btn" data-category="PASSPORT">Passports (3)</button>
+                <button type="button" class="cat-filter-btn" data-category="VISA">Visas (1)</button>
+                <button type="button" class="cat-filter-btn" data-category="NATIONAL_ID">National IDs (1)</button>
+                <button type="button" class="cat-filter-btn" data-category="DRIVING_LICENSE">Driving Licenses
+                    (1)</button>
+                <button type="button" class="cat-filter-btn" data-category="PERMIT">Permit Documents (1)</button>
+            </div>
+        </div>
+
+        <!-- Rapid Incident Scenario Selector Bar -->
+        <div class="scenarios-bar">
+            <div class="scenarios-label">
+                <span>⚡ Select Checkpoint Threat Scenario:</span>
+            </div>
+            <div id="scenario-buttons-container" class="scenario-buttons-group">
+                <!-- Rendered dynamically -->
+            </div>
+            <div>
+                <label class="btn-tactical"
+                    style="cursor: pointer; padding: 0.4rem 0.8rem; font-size: 0.75rem; display: flex; align-items: center; gap: 0.4rem;">
+                    <span>📤</span> Upload Custom Credential
+                    <input type="file" id="custom-doc-upload" accept="image/*" style="display: none;" />
+                </label>
+            </div>
+        </div>
+
+        <!-- Main 2-Column Screening Terminal -->
+        <main class="terminal-grid">
+
+            <!-- Left Column: Document Scanner & Modules 1 & 2 -->
+            <div class="terminal-card">
+
+                <div class="card-header-row">
+                    <div class="card-title">
+                        <span>📷</span>
+                        <span>High-Resolution Document Scanner</span>
+                    </div>
+
+                    <!-- Forensic Inspector View Modes -->
+                    <div class="view-mode-tabs">
+                        <button type="button" class="view-mode-btn active" data-mode="standard"
+                            title="Standard Optical View with Bounding Boxes">
+                            Standard
+                        </button>
+                        <button type="button" class="view-mode-btn" data-mode="ela"
+                            title="Error Level Analysis (JPEG Compression Differential)">
+                            ELA Forensics
+                        </button>
+                        <button type="button" class="view-mode-btn" data-mode="uv"
+                            title="365nm Ultraviolet Blacklight Fluorescence">
+                            UV Blacklight
+                        </button>
+                        <button type="button" class="view-mode-btn" data-mode="heatmap"
+                            title="Tampering Probability Density Heatmap">
+                            Tamper Heatmap
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Canvas Viewport -->
+                <div class="canvas-display-wrapper">
+                    <canvas id="doc-canvas" width="560" height="330"></canvas>
+                    <div class="laser-scanline"></div>
+                </div>
+
+                <div id="mode-descriptor-text" class="mode-descriptor">
+                    <span>🔍 Standard Optical Inspection</span>
+                    <span>Microprint & Guilloche Continuity Active</span>
+                </div>
+
+                <!-- Module 1: Automated OCR Data Extraction -->
+                <div style="margin-top: 0.85rem;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+                        <h3
+                            style="font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; color: var(--accent-cyan); display: flex; align-items: center; gap: 0.4rem;">
+                            <span>🔤</span> Module 1: Automated OCR Data Extraction
+                        </h3>
+                        <span id="ocr-confidence-badge"
+                            style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent-radar);">
+                            100% CONFIDENCE (TESSERACT-OCR v5)
+                        </span>
+                    </div>
+
+                    <div id="ocr-fields-container" class="ocr-data-grid">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Module 2: Document Standards & Checksums -->
+                <div style="border-top: 1px solid var(--border-subtle); padding-top: 1rem; margin-top: 1rem;">
+                    <h3
+                        style="font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;">
+                        <span>🛡️</span> Module 2: Document Standards & Security Cross-Checks
+                    </h3>
+                    <div id="checksum-pills-container" class="checksum-pills-row">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Machine Readable Zone (MRZ) / Barcode Raw Decoder Strip -->
+                    <div
+                        style="margin-top: 0.85rem; background: rgba(0, 0, 0, 0.45); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.65rem 0.85rem;">
+                        <div id="mrz-header-label"
+                            style="font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase;">
+                            Decoded Machine Readable Zone (MRZ 7-3-1 Modulo 10 Checksum)
+                        </div>
+                        <div id="mrz-code-display"
+                            style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-cyan); line-height: 1.4;">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Threat Risk Engine, Face Match & Decisions -->
+            <div class="right-column-stack">
+
+                <!-- Composite Risk Score Engine -->
+                <div class="risk-gauge-card">
+                    <div class="risk-header">
+                        <h3
+                            style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem;">
+                            <span>⚡</span> AI Composite Risk Assessment
+                        </h3>
+                        <span id="risk-level-badge" class="risk-level-badge badge-low">LOW RISK</span>
+                    </div>
+
+                    <div class="risk-meter-layout">
+                        <div class="risk-score-circle">
+                            <svg viewBox="0 0 100 100">
+                                <circle class="risk-circle-bg" cx="50" cy="50" r="40" />
+                                <circle id="risk-circle-progress" class="risk-circle-progress" cx="50" cy="50" r="40"
+                                    stroke="var(--accent-radar)" stroke-dasharray="251.32 251.32"
+                                    stroke-dashoffset="50" />
+                            </svg>
+                            <div class="risk-circle-val">
+                                <div id="risk-score-number" class="risk-circle-num">6</div>
+                                <div class="risk-circle-text">RISK / 100</div>
+                            </div>
+                        </div>
+
+                        <div class="verdict-box">
+                            <div class="verdict-label">System Recommendation</div>
+                            <div id="risk-verdict-title" class="verdict-title" style="color: var(--accent-radar);">
+                                CLEARED</div>
+                            <div id="risk-verdict-desc" class="verdict-desc">
+                                Document verified authentic. Modulo-10 checksums match, facial geometry verified.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Risk Factors Breakdown -->
+                    <div class="factors-breakdown">
+                        <div class="factor-row">
+                            <div class="factor-meta">
+                                <span>Tampering Signals (Photo / Text / Stamp)</span>
+                                <span style="color: var(--text-muted);">Weight: 35%</span>
+                            </div>
+                            <div class="factor-bar">
+                                <div id="factor-tampering-fill" class="factor-fill"
+                                    style="width: 5%; background: var(--accent-radar);"></div>
+                            </div>
+                        </div>
+
+                        <div class="factor-row">
+                            <div class="factor-meta">
+                                <span>Biometric Face Geometry Mismatch</span>
+                                <span style="color: var(--text-muted);">Weight: 30%</span>
+                            </div>
+                            <div class="factor-bar">
+                                <div id="factor-biometrics-fill" class="factor-fill"
+                                    style="width: 5%; background: var(--accent-radar);"></div>
+                            </div>
+                        </div>
+
+                        <div class="factor-row">
+                            <div class="factor-meta">
+                                <span>Document Standards & Checksums</span>
+                                <span style="color: var(--text-muted);">Weight: 20%</span>
+                            </div>
+                            <div class="factor-bar">
+                                <div id="factor-icao-fill" class="factor-fill"
+                                    style="width: 0%; background: var(--accent-radar);"></div>
+                            </div>
+                        </div>
+
+                        <div class="factor-row">
+                            <div class="factor-meta">
+                                <span>Interpol SLTD & Watchlists</span>
+                                <span style="color: var(--text-muted);">Weight: 15%</span>
+                            </div>
+                            <div class="factor-bar">
+                                <div id="factor-database-fill" class="factor-fill"
+                                    style="width: 0%; background: var(--accent-radar);"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 3: AI Tampering Forensics & Image Metadata Diagnostic -->
+                <div class="terminal-card" style="padding: 1.25rem;">
+                    <h3
+                        style="font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;">
+                        <span>🔬</span> Module 3: Tampering & Image Metadata Forensics
+                    </h3>
+
+                    <!-- Image Metadata (EXIF) Forensics Subpanel -->
+                    <div id="metadata-forensics-panel" class="metadata-forensics-panel">
+                        <div class="metadata-panel-header">
+                            <span
+                                style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent-cyan); text-transform: uppercase;">
+                                📷 Image Metadata / EXIF Integrity:
+                            </span>
+                            <span id="metadata-status-badge" class="status-badge badge-safe">CLEAN (HARDWARE
+                                SENSOR)</span>
+                        </div>
+                        <div class="metadata-grid">
+                            <div class="metadata-cell">
+                                <div class="meta-label">Software Signature</div>
+                                <div id="meta-software-val" class="meta-val">Hardware Scanner v4.1</div>
+                            </div>
+                            <div class="metadata-cell">
+                                <div class="meta-label">Sensor Profile</div>
+                                <div id="meta-sensor-val" class="meta-val">Embedded CMOS 600DPI</div>
+                            </div>
+                            <div class="metadata-cell">
+                                <div class="meta-label">Quantization Variance</div>
+                                <div id="meta-quant-val" class="meta-val">0.02% (Uniform)</div>
+                            </div>
+                            <div class="metadata-cell">
+                                <div class="meta-label">Forensic Resolution</div>
+                                <div id="meta-res-val" class="meta-val">3200 x 2200 px</div>
+                            </div>
+                        </div>
+                        <div id="meta-notes-val" class="metadata-notes">
+                            EXIF headers intact. No secondary editing software markers found.
+                        </div>
+                    </div>
+
+                    <!-- Anomalies List -->
+                    <div id="tampering-alerts-list" class="anomalies-list" style="margin-top: 0.75rem;">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Officer Operational Decision Bar -->
+                    <div style="margin-top: 1rem; border-top: 1px solid var(--border-subtle); padding-top: 0.85rem;">
+                        <div
+                            style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">
+                            Officer Operational Decision:
+                        </div>
+                        <div class="decision-actions-row">
+                            <button type="button" id="btn-decision-approve" class="btn-decision btn-approve"
+                                title="Authorize automated passage through e-Gate">
+                                ✓ Approve & Open Gate
+                            </button>
+                            <button type="button" id="btn-decision-secondary" class="btn-decision btn-secondary-insp"
+                                title="Refer to border secondary inspection room">
+                                ⚠️ Refer Secondary
+                            </button>
+                            <button type="button" id="btn-decision-detain" class="btn-decision btn-detain"
+                                title="Trigger border police alarm and intercept traveler">
+                                🚨 Detain Traveler
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 4: Biometric Face Verification & Live Webcam -->
+                <div class="face-verification-card">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
+                        <h3
+                            style="font-family: var(--font-heading); font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem;">
+                            <span>👤</span> Module 4: Biometric Face Verification
+                        </h3>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <button type="button" id="webcam-toggle-btn" class="btn-tactical"
+                                style="padding: 0.25rem 0.6rem; font-size: 0.7rem;"
+                                title="Switch between simulated gate camera and your local webcam">
+                                🎥 Use Live Webcam
+                            </button>
+                            <span id="biometric-status-badge" class="status-badge badge-safe">
+                                BIOMETRICALLY VERIFIED
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="biometric-dual-feed">
+                        <div class="feed-box">
+                            <div class="feed-tag">
+                                <span>📄</span> Credential Portrait
+                            </div>
+                            <div class="portrait-preview-wrapper"
+                                style="display: flex; align-items: center; justify-content: center; background: #0c1222;">
+                                <div id="portrait-avatar-placeholder" style="font-size: 3.5rem;">👤</div>
+                            </div>
+                        </div>
+
+                        <div class="feed-box">
+                            <div class="feed-tag">
+                                <span class="live-radar-dot" style="width: 6px; height: 6px;"></span>
+                                <span id="camera-feed-label">Live Gate Camera (68-Pts)</span>
+                            </div>
+                            <div class="portrait-preview-wrapper" style="position: relative;">
+                                <video id="webcam-video" autoplay playsinline muted
+                                    style="position: absolute; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-sm); display: none;"></video>
+                                <canvas id="face-mesh-canvas" width="120" height="140"
+                                    style="position: relative; z-index: 2;"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="biometric-match-stats">
+                        <div>
+                            <div
+                                style="font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase;">
+                                Cosine Similarity Match
+                            </div>
+                            <div id="biometric-match-score" class="match-pct" style="color: var(--accent-radar);">
+                                97.8%
+                            </div>
+                        </div>
+                        <div style="text-align: right; max-width: 240px;">
+                            <div
+                                style="font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase;">
+                                Liveness / Anti-Spoofing
+                            </div>
+                            <div id="biometric-liveness-score"
+                                style="font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700; color: var(--accent-radar);">
+                                PASSED (Live Human Present)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="biometric-details-text"
+                        style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.65rem; line-height: 1.35;">
+                        High facial structural harmony. Inter-pupillary distance, nasal ridge, and jawline contours
+                        match traveler camera feed.
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- Digital Audit Record Modal -->
+    <div id="audit-report-modal" class="modal-backdrop">
+        <div class="modal-sheet">
+            <div id="audit-report-body">
+                <!-- Rendered dynamically -->
+            </div>
+            <div
+                style="display: flex; justify-content: flex-end; gap: 0.75rem; border-top: 1px solid var(--border-subtle); padding-top: 1rem;">
+                <button type="button" id="print-report-btn" class="btn-tactical">
+                    🖨️ Print Docket
+                </button>
+                <button type="button" id="close-modal-btn" class="btn-tactical"
+                    style="background: rgba(255, 255, 255, 0.05); color: var(--text-primary); border-color: var(--border-subtle);">
+                    Close Window
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container"
+        style="position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none;">
+    </div>
+
+    <!-- Scripts -->
+    <script type="module" src="./src/app.js"></script>
+</body>
+
+</html>
